@@ -84,3 +84,13 @@ benchmark grid has D = 100N, so batch is always a multiple of 4. Fixed
 with the same `idx >= batch` guard `gather_lu_warp` already carries, and
 pinned by `tests/test_gpu_guard.cu` (sentinel-padded outputs for both
 warp-per-item kernels, red before the fix). CTest 4/4 → 5/5.
+
+## Future directions / restart
+
+- **Activation:** owner review must identify a concrete reuse or study need;
+  no further implementation queue is active.
+- **Next action:** decide whether a consumer justifies reuse. The recorded
+  rung-3 decision is to fall back to the vendor path and keep the fused kernel
+  as a gated reference.
+- **First gate:** CTest 5/5 and the existing mpmath determinant gates on any
+  reused path before benchmarking or integration.
