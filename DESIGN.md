@@ -1,10 +1,9 @@
 # DESIGN.md — afqmc-determinants
 
-Design note for a batched multi-Slater overlap-determinant kernel. Rung 1
-(the section 8 CPU reference and gate harness) is built; this note remains
-the design record. It decides the batching structure, audits the local LDR
-code for reuse, defines what a GPU prototype would measure, and pre-writes
-the gates and kill criteria.
+Design and measurement record for a batched multi-Slater overlap-determinant
+kernel. The CPU reference and CUDA prototypes are built. Sections 1 through 8
+record the original design, stability gates, and comparison plan. Section 9
+records the measured GPU outcome and the later batch-tail correctness audit.
 
 ## 1. Problem
 
@@ -322,6 +321,20 @@ Rung-3 decision: fall back to vendor for production; the fused kernel
 stays as the gated reference and the gather/extract kernels remain useful
 either way. Any future attempt starts from a blocked design, not from
 tuning this one.
+
+### Batch-tail correctness audit (2026-10-28)
+
+`extract_logdet`, the vendor-baseline extraction kernel, had no batch-tail
+guard. Its warp-per-panel grid used `ceil(batch / 4)` blocks of four warps,
+so tail warps with `idx >= batch` read panels, pivots, and info and wrote
+`det_logabs` and `det_sign` out of bounds whenever the batch was not a
+multiple of four. The in-repository benchmark did not expose the defect
+because `D = 100N` made every benchmark batch a multiple of four.
+
+The fix adds the same `idx >= batch` guard already used by `gather_lu_warp`.
+`tests/test_gpu_guard.cu` pins the behavior with sentinel-padded outputs for
+both warp-per-item kernels and failed before the fix. CTest now has five
+test targets.
 
 Dependencies: Rung 1 has none beyond Eigen and mpmath. Any LDR code reuse
 depends on DQMC-3 clearing. Complex-valued support depends on the physics
